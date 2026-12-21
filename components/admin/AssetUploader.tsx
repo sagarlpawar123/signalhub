@@ -30,6 +30,9 @@ type CropInteraction =
   | { mode: "move"; startX: number; startY: number; initial: CoverImageCrop }
   | { mode: "resize"; anchorX: number; anchorY: number };
 
+const MANAGED_ASSET_URL =
+  /^\/api\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 const CROP_HANDLES: Array<{ handle: CropHandle; className: string }> = [
   { handle: "nw", className: "-left-2 -top-2 cursor-nwse-resize" },
   { handle: "ne", className: "-right-2 -top-2 cursor-nesw-resize" },
@@ -78,7 +81,7 @@ export function AssetUploader({
   const fitId = useId();
   const cropInteractionRef = useRef<CropInteraction | null>(null);
   const [preview, setPreview] = useState(safeAssetUrl(currentUrl) ?? "");
-  const safePreview = safeAssetUrl(preview);
+  const safePreview = MANAGED_ASSET_URL.test(preview) ? preview : null;
   const [message, setMessage] = useState<string | null>(null);
   const [messageIsError, setMessageIsError] = useState(false);
   useToast(messageIsError ? "danger" : "ok", message);
