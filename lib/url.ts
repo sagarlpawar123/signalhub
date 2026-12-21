@@ -1,3 +1,5 @@
+import { isDatabaseId } from "@/lib/database-id";
+
 /** Rejects javascript:/data: and other non-http(s)/mailto schemes to prevent stored XSS via user-supplied link fields. */
 export function safeUrl(url?: string | null): string | null {
   if (!url) return null;
@@ -7,6 +9,15 @@ export function safeUrl(url?: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/** Restricts managed image assets to the application's relative asset endpoint. */
+export function safeAssetUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const prefix = "/api/assets/";
+  if (!url.startsWith(prefix)) return null;
+  const assetId = url.slice(prefix.length);
+  return isDatabaseId(assetId) ? url : null;
 }
 
 /**
