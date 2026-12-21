@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { safeAssetUrl } from "@/lib/url";
 import {
   bannerCropFromDrag,
   coverImageStyle,
@@ -76,7 +77,8 @@ export function AssetUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const fitId = useId();
   const cropInteractionRef = useRef<CropInteraction | null>(null);
-  const [preview, setPreview] = useState(currentUrl ?? "");
+  const [preview, setPreview] = useState(safeAssetUrl(currentUrl) ?? "");
+  const safePreview = safeAssetUrl(preview);
   const [message, setMessage] = useState<string | null>(null);
   const [messageIsError, setMessageIsError] = useState(false);
   useToast(messageIsError ? "danger" : "ok", message);
@@ -123,16 +125,23 @@ export function AssetUploader({
         setMessage(data.error?.message ?? "Upload failed");
         return;
       }
-      setPreview(data.asset.url);
+      const assetUrl = safeAssetUrl(data.asset.url);
+      if (!assetUrl) {
+        setPreview(preview);
+        setMessageIsError(true);
+        setMessage("Upload returned an invalid image URL");
+        return;
+      }
+      setPreview(assetUrl);
       if (isCover) {
         const cover = normalizedCoverImageSettings(data.asset.cover);
         setCoverFit(cover.fit);
         setCoverPositionX(cover.positionX);
         setCoverPositionY(cover.positionY);
         setCoverCrop(null);
-        onStagedChange?.({ url: data.asset.url, cover: { fit: cover.fit, positionX: cover.positionX, positionY: cover.positionY, crop: null } });
+        onStagedChange?.({ url: assetUrl, cover: { fit: cover.fit, positionX: cover.positionX, positionY: cover.positionY, crop: null } });
       } else {
-        onStagedChange?.({ url: data.asset.url });
+        onStagedChange?.({ url: assetUrl });
       }
       if (!staged) router.refresh();
       setMessage(
@@ -185,9 +194,9 @@ export function AssetUploader({
   }
 
   async function saveFraming() {
-    if (!isCover || !preview || busy) return;
+    if (!isCover || !safePreview || busy) return;
     if (staged) {
-      onStagedChange?.({ url: preview, cover: { fit: coverFit, positionX: coverPositionX, positionY: coverPositionY, crop: coverCrop } });
+      onStagedChange?.({ url: safePreview, cover: { fit: coverFit, positionX: coverPositionX, positionY: coverPositionY, crop: coverCrop } });
       setMessage("Cover framing saved to draft");
       return;
     }
@@ -300,10 +309,10 @@ export function AssetUploader({
       </div>
       {!isCover && (
         <div className="flex aspect-[16/5] w-full items-center justify-center overflow-hidden rounded-control bg-sunken">
-          {preview ? (
+          {safePreview ? (
             <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${label.toLowerCase()}`} title="Preview image" className="group relative grid h-full w-full place-items-center outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary/25">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview} alt={`${label} preview`} className="h-full w-full object-contain p-4" />
+              <img src={safePreview} alt={`${label} preview`} className="h-full w-full object-contain p-4" />
               <span aria-hidden="true" className="absolute right-2 top-2 grid size-7 place-items-center text-ink-soft opacity-0 drop-shadow-[0_1px_1px_rgb(255_255_255)] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Maximize2 size={14} />
               </span>
@@ -314,7 +323,7 @@ export function AssetUploader({
         </div>
       )}
       {isCover && (
-        preview ? (
+        safePreview ? (
           <div className="space-y-3">
             <div
               className={cn(
@@ -340,7 +349,7 @@ export function AssetUploader({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={preview}
+                  src={safePreview}
                   alt="Full cover image crop source"
                   draggable={false}
                   className={simple ? "block h-full w-full object-contain" : "block max-h-[30rem] max-w-full object-contain"}
@@ -389,7 +398,7 @@ export function AssetUploader({
                   role="img"
                   aria-label="Selected cover banner preview"
                   className="aspect-[16/5] w-full rounded-control bg-sunken"
-                  style={coverImageStyle(preview, {
+                  style={coverImageStyle(safePreview, {
                     fit: "COVER",
                     cropX: coverCrop.x,
                     cropY: coverCrop.y,
@@ -488,13 +497,13 @@ export function AssetUploader({
         )}
       </div>
       <p className="text-xs leading-5 text-ink-dim">{formats}</p>
-      <Dialog open={previewOpen && Boolean(preview)} onOpenChange={(_event, data) => setPreviewOpen(data.open)}>
+      <Dialog open={previewOpen && Boolean(safePreview)} onOpenChange={(_event, data) => setPreviewOpen(data.open)}>
         <div role="dialog" aria-modal="true" aria-label={`${label} preview`} className="relative max-h-full max-w-5xl animate-pop overflow-auto rounded-sheet border border-line bg-surface p-3 shadow-float">
           <Button type="button" variant="secondary" size="icon" onClick={() => setPreviewOpen(false)} aria-label="Close image preview" title="Close preview" className="absolute right-5 top-5 z-10">
             <X aria-hidden size={16} />
           </Button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt={`${label} preview`} className={cn("max-h-[85vh] max-w-[min(90vw,72rem)] rounded-card object-contain", isCover ? "w-full" : "h-auto")} />
+          <img src={safePreview ?? undefined} alt={`${label} preview`} className={cn("max-h-[85vh] max-w-[min(90vw,72rem)] rounded-card object-contain", isCover ? "w-full" : "h-auto")} />
         </div>
       </Dialog>
     </div>
