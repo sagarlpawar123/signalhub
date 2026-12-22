@@ -58,7 +58,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1",
-    "sharp": "^0.35.5",
+    "sharp": "0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -83,9 +83,6 @@
     "minimatch@3.1.5": {
       "brace-expansion": "1.1.18"
     },
-    "postcss": "$postcss",
-    "next": {
-      "sharp": "0.35.3"
-    }
+    "postcss": "$postcss"
   }
 }
