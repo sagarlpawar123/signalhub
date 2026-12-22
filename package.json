@@ -51,7 +51,7 @@
     "lucide-react": "^1.31.0",
     "motion": "^13.0.0",
     "next": "^16.4.5",
-    "nodemailer": "^9.0.5",
+    "nodemailer": "^10.1.4",
     "pg": "^8.23.0",
     "pino": "^10.3.1",
     "prom-client": "^15.1.3",
